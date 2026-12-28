@@ -1,36 +1,40 @@
-# Board Game Rating Prediction Engine
+# What makes a board game highly rated?
 
-A robust machine learning pipeline designed to predict the average community rating of tabletop games using the BoardGameGeek dataset. 
+This project predicts the average BoardGameGeek rating of 20,322 games from their year, complexity, play time, mechanics and other details.
 
-By implementing ensemble methods using gradient-boosted trees, this engine effectively captures complex non-linear relationships and feature interactions to drive a massive **93.6% improvement in predictive accuracy ($R^2$)** over baseline regression models (up from an initial 30.6% improvement with regularized linear models).
+**Result:** without the site's own ranking, the best model explains about 56% of the variation in ratings on held-out games. With the ranking it explains 94%, but that number is misleading, because BoardGameGeek calculates the ranking from the ratings.
 
-## The Business Problem
-When designing and publishing new tabletop games, creators need to understand exactly what attributes—mechanics, complexity, playtime, and themes—resonate most with the gaming community. 
+| Model | R², without BGG rank | R², with BGG rank |
+|---|---|---|
+| Linear regression | 0.359 | 0.621 |
+| Ridge regression | 0.358 | 0.621 |
+| Random forest | 0.555 | 0.866 |
+| **Gradient boosting** | **0.556** | 0.941 |
 
-Traditional linear models fail to capture the complex, compounding interactions between various game mechanics. They struggle to accurately map how nuanced characteristics (e.g., how "Area Majority" combined with high "Complexity") influence the final community rating.
+All scores are on the same 20% test set. Use the first column to judge the models.
 
-## Feature Engineering Strategy
-To force the model to learn the true value of specific game traits, the architecture was designed to process a rich set of 39 engineered features. 
+## What matters most
 
-By scaling numerical distributions and one-hot encoding categorical variables, the gradient-boosted trees dedicated 100% of their computational power to evaluating how specific mechanics, domains (e.g., Strategy Games, Party Games), complexity weights, and user engagement metrics drive the final community rating. 
+Without the ranking, the year of publication and the complexity of the game are the strongest signals.
 
-## Model Performance
-Trained on a 20,322-record dataset from BoardGameGeek, the models were evaluated using 5-fold cross-validation to guarantee the reliability of the average rating predictions.
+![Feature importance without BGG rank](figures/feature_importance_without_rank.png)
 
-| Model | Strategy | $R^2$ Score | Improvement |
-| :--- | :--- | :--- | :--- |
-| **Linear Regression** | Baseline | 0.4763 | Baseline |
-| **Ridge Regression** | L2 Regularization | 0.6222 | +30.63% |
-| **Random Forest** | Bagging Ensemble | 0.8079 | +69.62% |
-| **Gradient Boosting** | Boosting Ensemble | **0.9221** | **+93.59%** |
+## How it works
 
----
+- **Features:** year, player counts, play time, minimum age, complexity, number of ratings, the 20 most common mechanics and the 8 game domains.
+- **Tuning:** grid search with 5-fold cross-validation for the random forest and gradient boosting.
+- **Two rounds:** every model is fitted with and without the ranking, to show how much the ranking gives away.
 
-## Tech Stack & Architecture
-* Data Engineering & EDA: `pandas`, `numpy`, `seaborn`, `matplotlib`
-* Machine Learning: `scikit-learn` (HistGradientBoosting, RandomForest, Ridge, Lasso)
-* Data Processing: `StandardScaler`, `SimpleImputer`
+## Limits
 
----
+- The number of ratings is known only after a game is released, so this is not yet a tool to score a new design.
+- Cross-validation without shuffling gives lower scores, about 0.43 for gradient boosting without the ranking. The file is ordered, so the result depends on how the data is split.
+- The last comparison chart in the notebook repeats the scores with the ranking. The table above uses the test-set score that each model printed.
 
-Developed by Jose Thomas as a demonstration of end-to-end data science, exploratory data analysis, and advanced predictive modeling.
+## Run it
+
+Open `BGG_Data_Analysis.ipynb` in Jupyter or Colab, and set the file path to `bgg_dataset_1.cleaned.full.csv`, which is in this repository.
+
+```bash
+pip install pandas numpy matplotlib seaborn scikit-learn jupyter
+```
